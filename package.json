@@ -1,0 +1,12 @@
+{
+  "name": "krusty-krab-register",
+  "version": "1.0.0",
+  "description": "Krusty Krab Cash Register — a 90-second SpongeBob-tribute change-making game: build exact change with the fewest bills and coins.",
+  "private": true,
+  "scripts": {
+    "verify": "node scripts/verify_app.js",
+    "verify:browser": "node scripts/browser_check.js",
+    "verify:all": "node scripts/verify_app.js && node scripts/browser_check.js"
+  },
+  "license": "MIT"
+}

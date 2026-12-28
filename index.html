@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Krusty Krab Cash Register — Make the Change</title>
+<meta name="description" content="A 90-second SpongeBob-tribute cash register game: build exact change with the fewest bills and coins.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%237cc46e'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%23163b1f' font-family='Arial' font-weight='bold'%3E%24%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --wood:#8a5528; --wood-d:#552f14; --wood-dd:#3a1f0c; --wood-l:#b47c40;
+  --paper:#fff5db; --paper-b:#d8b06a; --ink:#3a2412; --ink-2:#6a4a25;
+  --sea:#0c2f3f; --sea-l:#154d63; --sea-d:#072232;
+  --gold:#ffd23f; --gold-d:#f2a53a; --green:#2f9bd6; --good:#4fbf6a; --bad:#e5484d; --warn:#f0a53a;
+  --coin:#dfe4e8; --penny:#d98a52;
+  --shadow:0 8px 0 rgba(0,0,0,.26), 0 14px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+  color:#fff; min-height:100vh;
+  background:
+    radial-gradient(30% 22% at 12% 18%, rgba(255,255,255,.05) 0 48%, transparent 52%),
+    radial-gradient(18% 14% at 86% 34%, rgba(255,255,255,.05) 0 48%, transparent 52%),
+    radial-gradient(22% 18% at 70% 76%, rgba(255,255,255,.04) 0 48%, transparent 52%),
+    radial-gradient(140% 90% at 50% -10%, #1e7d99 0%, #10506a 40%, #0a3045 75%, #072232 100%) fixed;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+#app{position:relative;max-width:560px;margin:0 auto;padding:10px 10px 26px;display:flex;flex-direction:column;gap:10px;min-height:100vh}
+
+/* ---------------- HUD ---------------- */
+#hud{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:44px}
+.chip{position:relative;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:12px;
+  background:rgba(3,26,38,.55);border:1.5px solid rgba(255,255,255,.16);font-size:13px;font-weight:700;
+  white-space:nowrap;line-height:1}
+.chip b{font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.chip .sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;font-weight:800}
+#chipTime{min-width:104px;padding-bottom:11px}
+#chipTime b{font-size:17px}
+#clockbar{position:absolute;left:9px;right:9px;bottom:5px;height:4px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+#timefill{display:block;height:100%;width:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),#ffe9a1)}
+#hearts{display:flex;gap:2px;font-size:16px;line-height:1}
+.heart{color:#ff6270;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.heart.off{color:rgba(255,255,255,.2);text-shadow:none}
+#chipCombo b.hot{color:#ff9a5c}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:1.5px solid rgba(255,255,255,.24);
+  background:rgba(3,26,38,.55);font-size:17px;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;margin-left:auto}
+.iconbtn:active{transform:translateY(2px)}
+
+/* ---------------- queue ---------------- */
+#queue{min-height:38px}
+.qcard{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;
+  background:rgba(3,26,38,.45);border:1.5px dashed rgba(255,255,255,.22);font-size:12.5px;font-weight:800}
+.qcard .qlbl{font-size:10px;letter-spacing:.16em;opacity:.68}
+.qcard .qname{color:#ffe9a1;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qcard.empty{opacity:.55;font-weight:700}
+.qcard .pat{flex:0 0 90px}
+
+/* ---------------- ticket ---------------- */
+.ticket{position:relative;background:linear-gradient(180deg,#fffaf0,#ffeec3);color:var(--ink);
+  border-radius:16px;padding:12px 14px 14px;border:3px solid var(--paper-b);box-shadow:var(--shadow)}
+.ticket.empty{display:grid;place-items:center;min-height:120px;font-weight:700;color:var(--ink-2)}
+.tk-top{display:flex;align-items:center;gap:10px}
+.avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;overflow:hidden;
+  background:#dff3ff;border:2px solid var(--paper-b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.avatar svg{display:block;width:100%;height:100%}
+.who{display:flex;flex-direction:column;min-width:0;flex:1}
+.who b{font-size:16px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);font-weight:700;margin-top:3px;white-space:nowrap}
+.pat{height:10px;border-radius:6px;background:#ecd9ab;border:1.5px solid #c9a45e;overflow:hidden;flex:0 0 108px;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.pat i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3fb05c,#8fe07f);border-radius:6px}
+.pat.warn i{background:linear-gradient(90deg,#e0912f,#ffd166)}
+.pat.danger i{background:linear-gradient(90deg,#d93b41,#ff8a8e)}
+.items{list-style:none;margin:11px 0 8px;padding:0;font-size:15px;font-weight:600}
+.items li{display:flex;align-items:baseline;gap:7px;padding:2px 0}
+.items .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.items i{flex:1;border-bottom:2px dotted #cfae72;transform:translateY(-4px)}
+.items .pr{font-variant-numeric:tabular-nums;font-weight:800}
+.tot{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--ink-2);padding:2px 0}
+.tot b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.due{margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 14px;border-radius:12px;background:#0f4c39;color:#d8ffe8;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.12), inset 0 -3px 0 rgba(0,0,0,.28)}
+.due .lbl{font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:800;opacity:.86;line-height:1.2}
+.due b{font-size:31px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.due.secret b{color:rgba(255,255,255,.55);letter-spacing:.06em}
+.due.hit{animation:hit .35s ease-out}
+@keyframes hit{0%{transform:scale(1)}40%{transform:scale(1.045)}100%{transform:scale(1)}}
+
+/* ---------------- register panel ---------------- */
+.panel{background:linear-gradient(180deg,var(--wood),#6b3f1c 62%,var(--wood-d));border-radius:18px;
+  padding:10px 12px 12px;border:3px solid var(--wood-dd);
+  box-shadow:0 8px 0 rgba(0,0,0,.3), inset 0 2px 0 rgba(255,255,255,.16)}
+.traywrap{background:#f3e2b8;border-radius:12px;border:3px solid #b98a4a;padding:8px 10px;
+  box-shadow:inset 0 3px 9px rgba(0,0,0,.2)}
+.trayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.trayhead span{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#7a5626;font-weight:800}
+.trayhead b{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tray{min-height:54px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-top:6px}
+.trayhint{font-size:12.5px;color:#9a7a44;font-weight:700}
+.tchip{border:0;cursor:pointer;border-radius:999px;padding:5px 9px;font-size:12.5px;font-weight:800;
+  color:#231409;background:linear-gradient(160deg,#f4f1e9,#b7bcc1);
+  box-shadow:0 2px 0 rgba(0,0,0,.28), inset 0 0 0 1.5px rgba(255,255,255,.5);
+  animation:pop .16s ease-out;touch-action:manipulation}
+.tchip.b{background:linear-gradient(160deg,#8fe0a6,#3d9a5f);color:#08301a;border-radius:7px}
+.tchip.p{background:linear-gradient(160deg,#ffd2a0,#c2733d)}
+.tchip:active{transform:translateY(1px)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+.acts{display:flex;gap:8px;margin:10px 0 10px}
+.act{flex:1;height:42px;border-radius:11px;border:2px solid rgba(0,0,0,.35);cursor:pointer;
+  background:linear-gradient(180deg,#ffe7a8,#e7bf6b);color:#3a2412;font-weight:800;font-size:13.5px;
+  letter-spacing:.02em;box-shadow:0 3px 0 rgba(0,0,0,.28);touch-action:manipulation}
+.act:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.act:disabled{opacity:.45;cursor:default}
+
+.drawer{display:flex;flex-direction:column;gap:9px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.billbtn{flex:1;height:54px;border-radius:10px;border:2px solid #12452a;color:#effff5;
+  background:linear-gradient(160deg,#5cc27c,#2e8b57 55%,#1d613c);
+  box-shadow:0 4px 0 #0e3a22, inset 0 0 0 2px rgba(255,255,255,.16);
+  font-size:19px;font-weight:800;letter-spacing:.01em;cursor:pointer;touch-action:manipulation}
+.billbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #0e3a22, inset 0 0 0 2px rgba(255,255,255,.16)}
+.coinbtn{border-radius:50%;border:2px solid rgba(0,0,0,.38);color:#241608;font-weight:800;font-size:15px;
+  cursor:pointer;touch-action:manipulation;flex:0 0 auto;
+  box-shadow:0 4px 0 rgba(0,0,0,.36), inset 0 0 0 3px rgba(255,255,255,.42), inset 0 -4px 7px rgba(0,0,0,.14);
+  background-image:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95) 0 3%,rgba(255,255,255,.35) 12%,transparent 46%),linear-gradient(160deg,#f1f4f7,#b9c1c8 58%,#e2e7ea);
+  display:grid;place-items:center;line-height:1}
+.coinbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.36), inset 0 0 0 3px rgba(255,255,255,.42)}
+.coinbtn.q{width:66px;height:66px;font-size:16px}
+.coinbtn.d{width:54px;height:54px;font-size:13.5px;
+  background-image:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95) 0 3%,rgba(255,255,255,.35) 12%,transparent 46%),linear-gradient(160deg,#f7f7f9,#c2c8ce 58%,#eceff1)}
+.coinbtn.n{width:60px;height:60px;font-size:14.5px;
+  background-image:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95) 0 3%,rgba(255,255,255,.35) 12%,transparent 46%),linear-gradient(160deg,#f6f3ea,#b8b6ad 58%,#e9e5d8)}
+.coinbtn.p{width:50px;height:50px;font-size:13px;color:#3a1a06;
+  background-image:radial-gradient(circle at 34% 26%,rgba(255,255,255,.85) 0 3%,rgba(255,255,255,.25) 12%,transparent 46%),linear-gradient(160deg,#f8c894,#c2733d 60%,#e6a266)}
+.btn.hintpulse{outline:3px solid var(--gold);outline-offset:2px;animation:hintpop .5s ease-in-out 3}
+@keyframes hintpop{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+/* ---------------- coin reference strip ---------------- */
+.kit{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:2px 0 0;
+  font-size:11.5px;font-weight:700;color:rgba(255,255,255,.62);letter-spacing:.02em}
+.kit b{color:#ffe9a1;font-weight:800}
+
+/* ---------------- toast ---------------- */
+#toast{position:fixed;left:50%;top:62px;transform:translate(-50%,-8px);z-index:30;
+  padding:9px 16px;border-radius:12px;font-weight:800;font-size:14px;white-space:nowrap;
+  background:rgba(4,22,32,.92);border:2px solid rgba(255,255,255,.2);color:#fff;
+  opacity:0;pointer-events:none;transition:opacity .18s, transform .18s;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.good{border-color:#7fe39a;color:#b8ffcb}
+#toast.ok{border-color:#ffe27a;color:#fff3c4}
+#toast.warn{border-color:#ffc061;color:#ffe0a8}
+#toast.bad{border-color:#ff8a8e;color:#ffd2d4}
+
+/* ---------------- overlays ---------------- */
+.overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  padding:14px;overflow:auto;background:radial-gradient(120% 100% at 50% 0%,rgba(10,48,69,.88),rgba(4,20,30,.95))}
+.card{width:100%;max-width:430px;margin:auto;background:linear-gradient(180deg,#fff9e6,#ffeaba);color:var(--ink);
+  border-radius:20px;border:3px solid var(--paper-b);padding:18px 18px 20px;text-align:center;
+  box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:#a0763a}
+.card h1{margin:4px 0 2px;font-size:27px;line-height:1.05;letter-spacing:-.01em}
+.card h2{margin:0 0 4px;font-size:19px;line-height:1.1}
+.card .lede{margin:6px 0 14px;font-size:13.5px;line-height:1.45;color:var(--ink-2);font-weight:600}
+.big{display:block;width:100%;min-height:56px;border-radius:14px;border:3px solid #123f26;cursor:pointer;
+  background:linear-gradient(180deg,#63cb85,#2e8b57 60%,#1f6c42);color:#f2fff6;font-size:18px;font-weight:800;
+  letter-spacing:.01em;box-shadow:0 5px 0 #0d3520;touch-action:manipulation}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #0d3520}
+.big small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:800;margin-top:2px}
+.alt{display:block;width:100%;min-height:46px;margin-top:10px;border-radius:13px;border:2px dashed #b98a4a;cursor:pointer;
+  background:rgba(255,255,255,.5);color:#5c3d16;font-size:14px;font-weight:800;touch-action:manipulation}
+.alt:active{transform:translateY(2px)}
+.toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:13px;font-weight:700;color:#5c3d16}
+.toggle input{width:18px;height:18px;accent-color:#2e8b57}
+.howto{margin:14px 0 0;padding:12px 12px 4px;list-style:none;text-align:left;border-top:2px dashed #d9bd83}
+.howto li{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.35;margin-bottom:8px;color:#4a3116;font-weight:600}
+.howto .n{flex:0 0 22px;height:22px;border-radius:50%;background:#0f4c39;color:#ffe27a;font-size:12px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.bestline{margin-top:10px;font-size:12.5px;font-weight:800;color:#8a6428;letter-spacing:.02em;min-height:16px}
+
+.stars{font-size:38px;letter-spacing:6px;line-height:1;margin:2px 0 6px}
+.stars .s{color:#f0a53a;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.stars .s.off{color:#e3d3ab;text-shadow:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px}
+.stats div{background:rgba(255,255,255,.6);border:2px solid #e3c98f;border-radius:12px;padding:8px 6px}
+.stats span{display:block;font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#9a7a44}
+.stats b{display:block;font-size:21px;margin-top:2px;font-variant-numeric:tabular-nums}
+.newbest{color:#1f7a45;font-weight:800;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+.btns{margin-top:6px}
+#btnMenu{background:rgba(255,255,255,.5);border:2px solid #b98a4a;border-radius:13px;min-height:44px;width:100%;margin-top:9px;font-weight:800;color:#5c3d16;cursor:pointer}
+
+/* ---------------- responsive ---------------- */
+@media (max-width:360px){
+  #app{padding:8px 8px 20px;gap:8px}
+  .ticket{padding:10px 11px 12px}
+  .due b{font-size:27px}
+  .billbtn{height:48px;font-size:17px}
+  .coinbtn.q{width:60px;height:60px}.coinbtn.d{width:50px;height:50px}.coinbtn.n{width:55px;height:55px}.coinbtn.p{width:46px;height:46px}
+  .pat{flex-basis:84px}
+  .card h1{font-size:23px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="chip" id="chipTime"><span aria-hidden="true">&#9201;</span><b id="clock">1:30</b><i id="clockbar"><i id="timefill"></i></i></div>
+    <div class="chip" id="chipHearts" aria-label="Hearts left"><span id="hearts"></span></div>
+    <div class="chip" id="chipTips"><span class="sub">Tips</span><b id="tips">$0.00</b></div>
+    <div class="chip" id="chipCombo"><span class="sub">Combo</span><b id="combo">&times;1</b></div>
+    <button id="btnMute" class="iconbtn" type="button" aria-label="Toggle sound">&#128266;</button>
+  </header>
+
+  <div id="queue"></div>
+  <section id="ticket" class="ticket empty" aria-live="polite"><div class="idle">Waiting for the next customer&hellip;</div></section>
+
+  <section id="panel" class="panel" aria-label="Cash register">
+    <div class="traywrap">
+      <div class="trayhead"><span>Tray</span><b id="trayTotal">$0.00</b></div>
+      <div id="tray" class="tray"></div>
+    </div>
+    <div class="acts">
+      <button id="btnCheck" class="act" type="button">Check change</button>
+      <button id="btnHint" class="act" type="button">Hint</button>
+      <button id="btnClear" class="act" type="button">Clear</button>
+    </div>
+    <div class="drawer">
+      <div class="row" id="rowBills"></div>
+      <div class="row" id="rowCoins"></div>
+    </div>
+  </section>
+
+  <div id="kit" class="kit" aria-hidden="true">
+    <span><b>25&cent;</b> quarter</span><span><b>10&cent;</b> dime</span><span><b>5&cent;</b> nickel</span><span><b>1&cent;</b> penny</span>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <div class="kicker">Krusty Krab &middot; Register 2</div>
+    <h1>Cash Register</h1>
+    <h2>Make the Change</h2>
+    <p class="lede">Mr. Krabs clocked you in. Customers are paying with bills &mdash; build the exact change in the tray before their patience runs out.</p>
+    <button id="btnRush" class="big" type="button">Clock in<small>Lunch rush &middot; 90 seconds</small></button>
+    <button id="btnPractice" class="alt" type="button">Practice &mdash; no timer, no rush</button>
+    <label class="toggle"><input id="chkShowDue" type="checkbox" checked> Show change due</label>
+    <ol class="howto">
+      <li><span class="n">1</span><span>Read the ticket: the total, and what they paid with.</span></li>
+      <li><span class="n">2</span><span>Tap bills and coins into the tray to build the change. Tap a coin in the tray to take it back.</span></li>
+      <li><span class="n">3</span><span>Hit the exact amount and the till rings. Fewest coins = <b>Perfect Till</b> and double tips.</span></li>
+    </ol>
+    <div class="bestline" id="menuBest"></div>
+  </div>
+</div>
+
+<div id="over" class="overlay" hidden>
+  <div class="card">
+    <div class="stars" id="ovStars"></div>
+    <h1 id="ovTitle">Shift Over!</h1>
+    <p class="lede" id="ovSub"></p>
+    <div class="stats">
+      <div><span>Tips</span><b id="ovTips">$0.00</b></div>
+      <div><span>Served</span><b id="ovServed">0</b></div>
+      <div><span>Perfect tills</span><b id="ovPerfect">0</b></div>
+      <div><span>Best combo</span><b id="ovCombo">&times;1</b></div>
+    </div>
+    <div class="bestline" id="ovBest"></div>
+    <div class="btns">
+      <button id="btnAgain" class="big" type="button">Clock in again</button>
+      <button id="btnMenu" type="button">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* CORE-START */
+var Core = (function () {
+  'use strict';
+
+  var DENOMS = [1000, 500, 100, 25, 10, 5, 1];
+  var BILLS = [500, 1000, 2000, 5000, 10000];
+  var SYM = { 1000: '$10', 500: '$5', 100: '$1', 25: '25\u00a2', 10: '10\u00a2', 5: '5\u00a2', 1: '1\u00a2' };
+  var MAX_COINS = 40;
+  var RUSH_SECONDS = 90;
+  var TIP_BASE = 25;
+  var STAR_TIPS = [100, 900, 3000];
+  var PATIENCE = [18, 16, 14, 12];
+  var BOSS_PATIENCE = 26;
+  var WAIT_RATE = 0.4;
+
+  var MENU = [
+    { name: 'Krabby Patty', price: 275 },
+    { name: 'Double Patty', price: 399 },
+    { name: 'Kelp Shake', price: 249 },
+    { name: 'Coral Bits', price: 175 },
+    { name: 'Fry Bucket', price: 129 },
+    { name: 'Krabby Dog', price: 189 },
+    { name: 'Seaweed Salad', price: 215 },
+    { name: 'Bubble Soda', price: 149 },
+    { name: 'Pearl Parfait', price: 259 },
+    { name: 'Jelly Patty', price: 299 },
+    { name: 'Krabby Meal', price: 349 },
+    { name: 'Golden Fries', price: 99 }
+  ];
+
+  var CUSTOMERS = [
+    { name: 'Fred', kind: 'fish', color: '#e8542f', accent: '#ffd166' },
+    { name: 'Tom', kind: 'fish', color: '#3fa7d6', accent: '#fff3c4' },
+    { name: 'Nancy', kind: 'fish', color: '#e37ab8', accent: '#fff0f6' },
+    { name: 'Scooter', kind: 'fish', color: '#6cc24a', accent: '#fff7c2' },
+    { name: 'Larry', kind: 'fish', color: '#e63946', accent: '#ffd6a5' },
+    { name: 'Pearl', kind: 'fish', color: '#f2a6c8', accent: '#ffffff' },
+    { name: 'Man Ray', kind: 'fish', color: '#7b5ea7', accent: '#ffe66d' },
+    { name: 'Jenkins', kind: 'fish', color: '#8d99ae', accent: '#ffd166' }
+  ];
+
+  var BUBBLE_BASS = { name: 'Bubble Bass', kind: 'bass', color: '#7cc46e', accent: '#f5e663' };
+
+  /* ---------- rng ---------- */
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function rint(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+
+  /* ---------- money ---------- */
+  function fmt(c) {
+    var sign = c < 0 ? '-' : '';
+    return sign + '$' + (Math.abs(c) / 100).toFixed(2);
+  }
+
+  /* Greedy change: optimal for this canonical denomination set
+     (proved against a DP over every amount in scripts/verify_app.js). */
+  function makeChange(due) {
+    if (!(due > 0) || due !== Math.floor(due)) return { coins: [], count: 0 };
+    var rem = due, coins = [], count = 0;
+    for (var i = 0; i < DENOMS.length; i++) {
+      var n = Math.floor(rem / DENOMS[i]);
+      if (n) { coins.push({ denom: DENOMS[i], n: n }); rem -= n * DENOMS[i]; count += n; }
+    }
+    return { coins: coins, count: count };
+  }
+
+  function billFor(total) {
+    for (var i = 0; i < BILLS.length; i++) if (BILLS[i] - total >= 50) return BILLS[i];
+    return BILLS[BILLS.length - 1];
+  }
+
+  function tierFor(served) {
+    return served < 2 ? 0 : served < 4 ? 1 : served < 6 ? 2 : 3;
+  }
+
+  function pickItems(rng, n) {
+    var pool = MENU.slice();
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var out = [];
+    for (var k = 0; k < n && k < pool.length; k++) out.push({ name: pool[k].name, price: pool[k].price });
+    return out;
+  }
+
+  function makeTicket(rng, opts) {
+    opts = opts || {};
+    var served = opts.served || 0;
+    var boss = !!opts.boss;
+    var items, total, bill, guard = 0;
+
+    if (boss) {
+      do {
+        items = pickItems(rng, 6);
+        total = 0;
+        for (var b = 0; b < items.length; b++) total += items[b].price;
+        guard++;
+      } while ((total < 1100 || total > 1900) && guard < 80);
+      bill = 5000;
+    } else {
+      var n = served < 2 ? 1 : served < 4 ? 2 : served < 6 ? 3 : 4;
+      items = pickItems(rng, n);
+      total = 0;
+      for (var a = 0; a < items.length; a++) total += items[a].price;
+      bill = billFor(total);
+    }
+
+    var due = bill - total;
+    var par = makeChange(due);
+    var cust = boss ? BUBBLE_BASS : CUSTOMERS[rint(rng, 0, CUSTOMERS.length - 1)];
+    var tier = boss ? 4 : tierFor(served);
+    var pmax = boss ? BOSS_PATIENCE : PATIENCE[tier];
+
+    return {
+      id: 0,
+      customer: cust,
+      items: items,
+      total: total,
+      bill: bill,
+      due: due,
+      par: par.coins,
+      parCount: par.count,
+      patience: pmax,
+      patienceMax: pmax,
+      boss: boss
+    };
+  }
+
+  /* ---------- scoring ---------- */
+  function multFor(combo) { return Math.min(5, 1 + Math.floor((combo || 0) / 3)); }
+  function tipFor(perfect, combo) { return TIP_BASE * (perfect ? 2 : 1) * multFor(combo); }
+  function starsFor(tips) {
+    var s = 0;
+    for (var i = 0; i < STAR_TIPS.length; i++) if (tips >= STAR_TIPS[i]) s = i + 1;
+    return s;
+  }
+
+  /* ---------- run state machine (pure: no DOM, no wall clock) ---------- */
+  function trayTotal(R) { return sum(R.tray); }
+
+  function spawn(R) {
+    var boss = R.mode === 'rush' && !R.bossSpawned && R.served >= 6;
+    if (boss) R.bossSpawned = true;
+    var t = makeTicket(R.rng, { served: R.served, boss: boss });
+    t.id = R.nextId++;
+    R.tickets.push(t);
+  }
+
+  function newRun(opts) {
+    opts = opts || {};
+    var mode = opts.mode === 'practice' ? 'practice' : 'rush';
+    var seed = (opts.seed == null ? 1 : opts.seed) >>> 0;
+    var R = {
+      mode: mode,
+      seed: seed,
+      rng: mulberry32(seed),
+      phase: 'playing',
+      reason: '',
+      time: mode === 'practice' ? 0 : RUSH_SECONDS,
+      timeMax: RUSH_SECONDS,
+      hearts: 3,
+      heartsMax: 3,
+      tips: 0,
+      combo: 0,
+      bestCombo: 0,
+      served: 0,
+      perfect: 0,
+      tickets: [],
+      tray: [],
+      nextId: 1,
+      bossSpawned: false,
+      checked: false,
+      hinted: false,
+      showDue: opts.showDue !== false,
+      events: [],
+      stars: 0,
+      newBest: false
+    };
+    while (R.tickets.length < 2) spawn(R);
+    return R;
+  }
+
+  function endRun(R, reason) {
+    if (R.phase !== 'playing') return;
+    R.phase = 'over';
+    R.reason = reason || 'time';
+    R.stars = starsFor(R.tips);
+    R.events.push({ type: 'end', reason: R.reason, stars: R.stars, tips: R.tips, served: R.served, perfect: R.perfect, bestCombo: R.bestCombo });
+  }
+
+  function expire(R, i) {
+    var t = R.tickets[i];
+    R.tickets.splice(i, 1);
+    R.hearts -= 1;
+    R.combo = 0;
+    if (i === 0) { R.tray = []; R.checked = false; R.hinted = false; }
+    R.events.push({ type: 'leave', name: t.customer.name, hearts: R.hearts });
+    if (R.hearts <= 0) { endRun(R, 'hearts'); return; }
+    while (R.tickets.length < 2) spawn(R);
+  }
+
+  function complete(R) {
+    var t = R.tickets[0];
+    var coins = R.tray.length;
+    var perfect = coins === t.parCount && !R.checked && !R.hinted;
+    var tip = tipFor(perfect, R.combo);
+    R.tips += tip;
+    R.combo += 1;
+    if (R.combo > R.bestCombo) R.bestCombo = R.combo;
+    R.served += 1;
+    if (perfect) R.perfect += 1;
+    R.events.push({ type: 'serve', name: t.customer.name, tip: tip, perfect: perfect, coins: coins, par: t.parCount, combo: R.combo });
+    R.tickets.shift();
+    R.tray = [];
+    R.checked = false;
+    R.hinted = false;
+    while (R.tickets.length < 2) spawn(R);
+  }
+
+  function settle(R) {
+    var t = R.tickets[0];
+    if (t && trayTotal(R) === t.due) complete(R);
+  }
+
+  function tickRun(R, dt) {
+    if (!R || R.phase !== 'playing') return R ? R.events : [];
+    if (R.mode !== 'rush') return R.events;
+    if (!(dt > 0)) return R.events;
+    R.time = Math.max(0, R.time - dt);
+    for (var i = R.tickets.length - 1; i >= 0; i--) {
+      var t = R.tickets[i];
+      if (!t) continue;
+      var rate = i === 0 ? 1 : WAIT_RATE;
+      t.patience = Math.max(0, t.patience - dt * rate);
+      if (t.patience <= 0) {
+        expire(R, i);
+        if (R.phase !== 'playing') return R.events;
+      }
+    }
+    while (R.tickets.length < 2) spawn(R);
+    if (R.time <= 0) endRun(R, 'time');
+    return R.events;
+  }
+
+  function addCoin(R, d) {
+    var t = R.tickets[0];
+    if (!R || R.phase !== 'playing' || !t) return false;
+    if (DENOMS.indexOf(d) < 0) return false;
+    if (R.tray.length >= MAX_COINS) return false;
+    R.tray.push(d);
+    R.events.push({ type: 'coin', denom: d, count: R.tray.length });
+    settle(R);
+    return true;
+  }
+
+  function removeCoin(R, i) {
+    if (!R || R.phase !== 'playing' || i < 0 || i >= R.tray.length) return false;
+    var d = R.tray[i];
+    R.tray.splice(i, 1);
+    R.events.push({ type: 'uncoin', denom: d, count: R.tray.length });
+    settle(R);
+    return true;
+  }
+
+  function clearTray(R) {
+    if (!R || R.phase !== 'playing' || !R.tray.length) return false;
+    R.tray = [];
+    R.events.push({ type: 'clear' });
+    return true;
+  }
+
+  function check(R) {
+    var t = R && R.tickets[0];
+    if (!t || R.phase !== 'playing') return null;
+    R.checked = true;
+    var diff = t.due - trayTotal(R);
+    R.events.push({ type: 'check', diff: diff });
+    return diff;
+  }
+
+  function hint(R) {
+    var t = R && R.tickets[0];
+    if (!t || R.phase !== 'playing') return null;
+    var rem = t.due - trayTotal(R);
+    if (rem <= 0) return { denom: 0, rem: rem };
+    var d = 0;
+    for (var i = 0; i < DENOMS.length; i++) if (DENOMS[i] <= rem) { d = DENOMS[i]; break; }
+    R.hinted = true;
+    R.events.push({ type: 'hint', denom: d, rem: rem });
+    return { denom: d, rem: rem };
+  }
+
+  function deal(R, partial) {
+    if (!R || R.phase !== 'playing') return null;
+    var t = makeTicket(R.rng, { served: 0, boss: false });
+    partial = partial || {};
+    for (var k in partial) if (Object.prototype.hasOwnProperty.call(partial, k)) t[k] = partial[k];
+    if (partial.due != null) {
+      var par = makeChange(partial.due);
+      t.par = par.coins;
+      t.parCount = par.count;
+    }
+    if (partial.bill == null && partial.total != null && partial.due != null) t.bill = partial.total + partial.due;
+    if (partial.bill == null && partial.due != null && partial.total == null) t.bill = t.total + partial.due;
+    t.patience = partial.patience != null ? partial.patience : 999;
+    t.patienceMax = t.patience;
+    t.id = R.nextId++;
+    R.tickets[0] = t;
+    R.tray = [];
+    R.checked = false;
+    R.hinted = false;
+    return t;
+  }
+
+  function snapshot(R) {
+    if (!R) return null;
+    return {
+      mode: R.mode, seed: R.seed, phase: R.phase, reason: R.reason,
+      time: R.time, timeMax: R.timeMax, hearts: R.hearts, heartsMax: R.heartsMax,
+      tips: R.tips, combo: R.combo, bestCombo: R.bestCombo, mult: multFor(R.combo),
+      served: R.served, perfect: R.perfect, tray: R.tray.slice(), trayTotal: trayTotal(R),
+      checked: R.checked, hinted: R.hinted, bossSpawned: R.bossSpawned,
+      stars: R.stars, showDue: R.showDue, newBest: R.newBest,
+      tickets: R.tickets.map(function (t) {
+        return {
+          id: t.id, name: t.customer.name, kind: t.customer.kind, boss: !!t.boss,
+          items: t.items.map(function (i) { return i.name + ' ' + fmt(i.price); }),
+          total: t.total, bill: t.bill, due: t.due, parCount: t.parCount,
+          par: t.par.map(function (c) { return c.n + 'x' + SYM[c.denom]; }),
+          patience: +t.patience.toFixed(3), patienceMax: t.patienceMax
+        };
+      })
+    };
+  }
+
+  return {
+    DENOMS: DENOMS, BILLS: BILLS, SYM: SYM, MENU: MENU, CUSTOMERS: CUSTOMERS, BUBBLE_BASS: BUBBLE_BASS,
+    MAX_COINS: MAX_COINS, RUSH_SECONDS: RUSH_SECONDS, TIP_BASE: TIP_BASE, STAR_TIPS: STAR_TIPS,
+    PATIENCE: PATIENCE, BOSS_PATIENCE: BOSS_PATIENCE, WAIT_RATE: WAIT_RATE,
+    mulberry32: mulberry32, rint: rint,
+    fmt: fmt, makeChange: makeChange, billFor: billFor, tierFor: tierFor,
+    makeTicket: makeTicket, multFor: multFor, tipFor: tipFor, starsFor: starsFor,
+    newRun: newRun, tickRun: tickRun, addCoin: addCoin, removeCoin: removeCoin, clearTray: clearTray,
+    check: check, hint: hint, deal: deal, endRun: endRun, trayTotal: trayTotal, snapshot: snapshot
+  };
+})();
+/* CORE-END */
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var C = Core;
+  var $ = function (id) { return document.getElementById(id); };   /* static ids only */
+  var byId = function (id) { return document.getElementById(id); };  /* ids built by innerHTML at runtime */
+  var BEST_KEY = 'kkr.best.v1';
+  var MUTE_KEY = 'kkr.muted.v1';
+
+  var R = null;          /* the live run, owned by Core */
+  var running = true;    /* false while a test drives tick() by hand */
+  var muted = false;
+  var toastTimer = 0;
+  var hintTimer = 0;
+  var audio;             /* assigned below */
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function fmtClock(s) {
+    s = Math.max(0, Math.ceil(s));
+    var m = Math.floor(s / 60), ss = s % 60;
+    return m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+  function showsDue() { return !!R && (R.showDue || R.mode === 'practice'); }
+
+  /* ---------------- persistence ---------------- */
+  function loadBest() {
+    try {
+      var b = JSON.parse(localStorage.getItem(BEST_KEY));
+      if (b && typeof b.tips === 'number') return { tips: b.tips, served: b.served || 0, combo: b.combo || 0 };
+    } catch (e) {}
+    return { tips: 0, served: 0, combo: 0 };
+  }
+  function saveBest(b) { try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch (e) {} }
+  function loadMute() { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } }
+  function saveMute(v) { try { localStorage.setItem(MUTE_KEY, v ? '1' : '0'); } catch (e) {} }
+
+  /* ---------------- audio (synthesised, no assets) ---------------- */
+  audio = (function () {
+    var ctx = null, plays = 0;
+    function ac() {
+      if (!ctx) {
+        var A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        try { ctx = new A(); } catch (e) { return null; }
+      }
+      return ctx;
+    }
+    function blip(freq, dur, type, vol, at, to) {
+      if (muted) return;
+      var c = ac();
+      if (!c) return;
+      var t0 = at == null ? c.currentTime : at;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+      plays += 1;
+    }
+    return {
+      unlock: function () {
+        var c = ac();
+        if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+      },
+      coin: function (n) { blip(1050 + Math.min(18, n || 0) * 55, 0.075, 'triangle', 0.05); },
+      kaChing: function (perfect) {
+        var c = ac(); if (muted || !c) return;
+        var t = c.currentTime;
+        blip(880, 0.09, 'square', 0.045, t);
+        blip(1320, 0.16, 'square', 0.045, t + 0.08);
+        if (perfect) blip(1760, 0.22, 'triangle', 0.05, t + 0.17);
+      },
+      leave: function () { blip(430, 0.3, 'sawtooth', 0.035, null, 150); },
+      oops: function () { blip(220, 0.16, 'square', 0.035); },
+      hint: function () { blip(660, 0.07, 'sine', 0.04); },
+      clear: function () { blip(320, 0.08, 'triangle', 0.035); },
+      win: function () {
+        var c = ac(); if (muted || !c) return;
+        var t = c.currentTime, notes = [523, 659, 784, 1047];
+        for (var i = 0; i < notes.length; i++) blip(notes[i], 0.2, 'triangle', 0.05, t + i * 0.11);
+      },
+      state: function () {
+        return { ready: !!ctx, state: ctx ? ctx.state : 'none', plays: plays, muted: muted };
+      }
+    };
+  })();
+
+  /* ---------------- toast ---------------- */
+  function toast(text, kind) {
+    var el = $('toast');
+    el.textContent = text;
+    el.className = 'on ' + (kind || 'ok');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = ''; }, 1500);
+  }
+
+  /* ---------------- customer avatar ---------------- */
+  function avatar(c) {
+    var big = c.kind === 'bass';
+    var Rr = big ? 23 : 20, cx = 36, cy = 35;
+    var body = '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + Rr + '" ry="' + (Rr - 2) + '" fill="' + c.color + '"/>';
+    var tail = '<path d="M' + (cx - Rr + 3) + ' 35 L4 21 L4 49 Z" fill="' + c.color + '" opacity=".92"/>';
+    var fin = '<path d="M27 16 L38 3 L47 17 Z" fill="' + c.color + '" opacity=".92"/>';
+    var eyes = big
+      ? '<circle cx="30" cy="28" r="5" fill="#fff"/><circle cx="31" cy="29" r="2.2" fill="#161616"/>' +
+        '<circle cx="43" cy="28" r="5" fill="#fff"/><circle cx="44" cy="29" r="2.2" fill="#161616"/>'
+      : '<circle cx="31" cy="30" r="5.5" fill="#fff"/><circle cx="32.6" cy="31" r="2.6" fill="#161616"/>' +
+        '<circle cx="43" cy="30" r="5.5" fill="#fff"/><circle cx="44.6" cy="31" r="2.6" fill="#161616"/>';
+    var mouth = big
+      ? '<path d="M29 42 q8 10 17 1 q-8 4 -17 -1 Z" fill="#ff9fb2" stroke="#3a1f1f" stroke-width="2" stroke-linejoin="round"/>'
+      : '<path d="M34 43 q6 5 12 -1" stroke="#3a1f1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+    var cheek = '<circle cx="' + (cx + Rr - 7) + '" cy="39" r="3.4" fill="' + c.accent + '" opacity=".8"/>';
+    return '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true">' + tail + fin + body + eyes + mouth + cheek + '</svg>';
+  }
+
+  /* ---------------- static drawer buttons ---------------- */
+  function buildDrawer() {
+    var bills = $('rowBills'), coins = $('rowCoins');
+    var bh = '';
+    for (var i = 0; i < C.DENOMS.length; i++) {
+      var d = C.DENOMS[i];
+      if (d >= 100) {
+        bh += '<button type="button" class="billbtn btn" data-d="' + d + '" aria-label="Add ' + C.fmt(d) + '">' + C.SYM[d] + '</button>';
+      }
+    }
+    bills.innerHTML = bh;
+    var ch = '';
+    for (var k = 0; k < C.DENOMS.length; k++) {
+      var dd = C.DENOMS[k];
+      if (dd < 100) {
+        var cls = dd === 25 ? 'q' : dd === 10 ? 'd' : dd === 5 ? 'n' : 'p';
+        ch += '<button type="button" class="coinbtn ' + cls + ' btn" data-d="' + dd + '" aria-label="Add ' + dd + ' cents">' + dd + '&cent;</button>';
+      }
+    }
+    coins.innerHTML = ch;
+  }
+
+  /* ---------------- renderers ---------------- */
+  var lastSig = '';
+  function renderTicket() {
+    var host = $('ticket');
+    if (!R || R.phase !== 'playing' || !R.tickets[0]) {
+      host.className = 'ticket empty';
+      if (lastSig !== 'empty') {
+        host.innerHTML = '<div class="idle">Waiting for the next customer&hellip;</div>';
+        lastSig = 'empty';
+      }
+      return;
+    }
+    var t = R.tickets[0];
+    var sig = t.id + '|' + (showsDue() ? '1' : '0') + '|' + R.mode;
+    if (sig === lastSig) return;
+    lastSig = sig;
+
+    var rows = '';
+    for (var i = 0; i < t.items.length; i++) {
+      rows += '<li><span class="nm">' + esc(t.items[i].name) + '</span><i></i><span class="pr">' + C.fmt(t.items[i].price) + '</span></li>';
+    }
+    var shown = showsDue();
+    host.className = 'ticket';
+    host.innerHTML =
+      '<div class="tk-top">' +
+        '<div class="avatar">' + avatar(t.customer) + '</div>' +
+        '<div class="who"><b>' + esc(t.customer.name) + '</b><span>' + (t.boss ? 'Bubble Bass&rsquo;s order' : 'Order #' + t.id) + '</span></div>' +
+        '<div class="pat" id="patBox"><i id="patFill"></i></div>' +
+      '</div>' +
+      '<ul class="items">' + rows + '</ul>' +
+      '<div class="tot"><span>Total</span><b>' + C.fmt(t.total) + '</b></div>' +
+      '<div class="tot"><span>Paid with</span><b>' + C.fmt(t.bill) + '</b></div>' +
+      '<div class="due' + (shown ? '' : ' secret') + '" id="dueBox">' +
+        '<span class="lbl">Change<br>due</span><b id="dueVal">' + (shown ? C.fmt(t.due) : '?') + '</b>' +
+      '</div>';
+  }
+
+  function renderQueue() {
+    var q = $('queue');
+    if (!R || R.phase !== 'playing' || !R.tickets[1]) {
+      if (q.dataset.sig !== 'none') {
+        q.innerHTML = '<div class="qcard empty">Next customer arriving&hellip;</div>';
+        q.dataset.sig = 'none';
+      }
+      return;
+    }
+    var t = R.tickets[1];
+    var sig = 'q' + t.id;
+    if (q.dataset.sig === sig) return;
+    q.dataset.sig = sig;
+    q.innerHTML = '<div class="qcard"><span class="qlbl">Up next</span><span class="qname">' + esc(t.customer.name) + '</span><div class="pat"><i id="qFill"></i></div></div>';
+  }
+
+  function renderTray() {
+    var el = $('tray');
+    if (!R || !R.tray.length) {
+      el.innerHTML = '<span class="trayhint">Tap bills &amp; coins to build the change</span>';
+    } else {
+      var h = '';
+      for (var i = 0; i < R.tray.length; i++) {
+        var d = R.tray[i];
+        var cls = d >= 100 ? ' b' : d === 1 ? ' p' : '';
+        h += '<button type="button" class="tchip' + cls + '" data-i="' + i + '" aria-label="Remove ' + C.SYM[d] + '">' + C.SYM[d] + '</button>';
+      }
+      el.innerHTML = h;
+    }
+    $('trayTotal').textContent = C.fmt(R ? C.trayTotal(R) : 0);
+  }
+
+  function renderHud() {
+    var hearts = '';
+    var n = 3;
+    if (R && R.mode === 'practice') {
+      hearts = '<span class="heart" title="No rush">&#8734;</span>';
+    } else {
+      var hv = R ? R.hearts : n;
+      for (var i = 0; i < n; i++) hearts += '<span class="heart' + (i < hv ? '' : ' off') + '">&#9829;</span>';
+    }
+    $('hearts').innerHTML = hearts;
+    $('tips').textContent = C.fmt(R ? R.tips : 0);
+    var m = C.multFor(R ? R.combo : 0);
+    var cb = $('combo');
+    cb.innerHTML = '&times;' + m;
+    cb.className = m >= 2 ? 'hot' : '';
+    $('btnMute').innerHTML = muted ? '&#128263;' : '&#128266;';
+    $('btnMute').setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+
+  function paintTimers() {
+    if (R && R.phase === 'playing') {
+      if (R.mode === 'practice') {
+        $('clock').textContent = '\u221E';
+        $('timefill').style.width = '100%';
+      } else {
+        $('clock').textContent = fmtClock(R.time);
+        $('timefill').style.width = (100 * Math.max(0, R.time) / R.timeMax).toFixed(1) + '%';
+      }
+    } else {
+      $('clock').textContent = R && R.phase === 'over' ? '0:00' : fmtClock(C.RUSH_SECONDS);
+      $('timefill').style.width = R && R.phase === 'over' ? '0%' : '100%';
+    }
+    var bar = byId('patFill');
+    var t = R && R.tickets[0];
+    if (bar && t) {
+      var f = Math.max(0, Math.min(1, t.patience / t.patienceMax));
+      bar.style.width = (f * 100).toFixed(1) + '%';
+      var box = bar.parentElement;
+      if (box) box.className = 'pat' + (f < 0.25 ? ' danger' : f < 0.5 ? ' warn' : '');
+    }
+    var qb = byId('qFill');
+    var t2 = R && R.tickets[1];
+    if (qb && t2) {
+      var g = Math.max(0, Math.min(1, t2.patience / t2.patienceMax));
+      qb.style.width = (g * 100).toFixed(1) + '%';
+    }
+  }
+
+  function renderAll() {
+    renderTicket();
+    renderQueue();
+    renderTray();
+    renderHud();
+    paintTimers();
+  }
+
+  /* ---------------- events from the core ---------------- */
+  function drainEvents() {
+    if (!R) return;
+    var ev = R.events.splice(0);
+    for (var i = 0; i < ev.length; i++) {
+      var e = ev[i];
+      if (e.type === 'coin') audio.coin(e.count);
+      else if (e.type === 'uncoin' || e.type === 'clear') audio.clear();
+      else if (e.type === 'serve') {
+        audio.kaChing(e.perfect);
+        toast((e.perfect ? 'Perfect till  +' : 'Change given  +') + C.fmt(e.tip), e.perfect ? 'good' : 'ok');
+      } else if (e.type === 'leave') {
+        audio.leave();
+        toast(e.name + ' walked out!', 'bad');
+      } else if (e.type === 'check') {
+        audio.oops();
+        toast(e.diff > 0 ? 'Short by ' + C.fmt(e.diff) + ' \u2014 add more' : 'Over by ' + C.fmt(-e.diff) + ' \u2014 take some back', 'warn');
+      } else if (e.type === 'hint') {
+        audio.hint();
+        pulseButton(e.denom);
+        toast(e.denom ? 'Next coin: ' + C.SYM[e.denom] : 'Tray is already over', 'warn');
+      } else if (e.type === 'end') {
+        showOver(e);
+      }
+    }
+  }
+
+  function pulseButton(denom) {
+    if (!denom) return;
+    var b = document.querySelector('.btn[data-d="' + denom + '"]');
+    if (!b) return;
+    b.classList.remove('hintpulse');
+    void b.offsetWidth;
+    b.classList.add('hintpulse');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { b.classList.remove('hintpulse'); }, 1700);
+  }
+
+  /* ---------------- run control ---------------- */
+  function start(mode, seed, showDue) {
+    R = C.newRun({
+      mode: mode,
+      seed: seed == null ? ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) : seed,
+      showDue: showDue !== false
+    });
+    lastSig = '';
+    $('menu').hidden = true;
+    $('over').hidden = true;
+    $('toast').className = '';
+    drainEvents();
+    renderAll();
+    audio.unlock();
+  }
+
+  function showOver(e) {
+    var best = loadBest();
+    R.newBest = e.tips > best.tips;
+    if (R.newBest) {
+      best = { tips: e.tips, served: e.served, combo: e.bestCombo };
+      saveBest(best);
+    }
+    var stars = '';
+    for (var i = 0; i < 3; i++) stars += '<span class="s' + (i < e.stars ? '' : ' off') + '">&#9733;</span>';
+    $('ovStars').innerHTML = stars;
+    $('ovTitle').textContent = e.reason === 'hearts' && e.stars === 0 ? 'You\u2019re fired!' : e.stars >= 3 ? 'Employee of the Month!' : e.stars >= 2 ? 'Nice shift!' : 'Shift over!';
+    $('ovSub').textContent = e.stars >= 3 ? 'Mr. Krabs is counting the tips twice. Again.'
+      : e.stars >= 2 ? 'Mr. Krabs nods at the tip jar. Barely.'
+      : e.stars >= 1 ? 'The till balances. The customers want their change faster.'
+      : 'The register is short and Mr. Krabs is doing the claw thing.';
+    $('ovTips').textContent = C.fmt(e.tips);
+    $('ovServed').textContent = String(e.served);
+    $('ovPerfect').textContent = String(e.perfect);
+    $('ovCombo').textContent = '\u00D7' + C.multFor(e.bestCombo);
+    $('ovBest').innerHTML = R.newBest
+      ? '<span class="newbest">New best shift!</span>'
+      : 'Best shift: ' + C.fmt(best.tips) + ' &middot; ' + best.served + ' served';
+    $('over').hidden = false;
+    audio.win();
+  }
+
+  function backToMenu() {
+    R = null;
+    lastSig = '';
+    $('over').hidden = true;
+    $('menu').hidden = false;
+    renderMenuBest();
+    renderAll();
+  }
+
+  function renderMenuBest() {
+    var b = loadBest();
+    $('menuBest').textContent = b.tips > 0 ? 'Best shift: ' + C.fmt(b.tips) + ' \u00b7 ' + b.served + ' served' : '';
+    $('chkShowDue').checked = true;
+  }
+
+  /* ---------------- main loop ---------------- */
+  var lastTs = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!lastTs) lastTs = ts;
+    var dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.12) dt = 0.12;
+    if (R && R.phase === 'playing' && running) {
+      C.tickRun(R, dt);
+      if (R.events.length) { drainEvents(); renderAll(); }
+    }
+    paintTimers();
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------------- wiring ---------------- */
+  function actClick(e) {
+    var el = e.target;
+    while (el && el !== document.body && !el.classList) el = el.parentNode;
+    if (!el) return;
+    if (el.classList && el.classList.contains('btn') && el.dataset && el.dataset.d) {
+      onAdd(parseInt(el.dataset.d, 10));
+    } else if (el.classList && el.classList.contains('tchip') && el.dataset && el.dataset.i != null) {
+      onRemove(parseInt(el.dataset.i, 10));
+    }
+  }
+
+  function onAdd(d) {
+    if (!R || R.phase !== 'playing') return;
+    audio.unlock();
+    C.addCoin(R, d);
+    drainEvents();
+    renderAll();
+  }
+  function onRemove(i) {
+    if (!R || R.phase !== 'playing') return;
+    C.removeCoin(R, i);
+    drainEvents();
+    renderAll();
+  }
+  function onClear() {
+    if (!R || R.phase !== 'playing') return;
+    C.clearTray(R);
+    drainEvents();
+    renderAll();
+  }
+  function onCheck() {
+    if (!R || R.phase !== 'playing') return;
+    C.check(R);
+    drainEvents();
+    renderAll();
+  }
+  function onHint() {
+    if (!R || R.phase !== 'playing') return;
+    C.hint(R);
+    drainEvents();
+    renderAll();
+  }
+
+  $('panel').addEventListener('click', actClick);
+
+  $('btnCheck').addEventListener('click', onCheck);
+  $('btnHint').addEventListener('click', onHint);
+  $('btnClear').addEventListener('click', onClear);
+
+  $('btnRush').addEventListener('click', function () { start('rush', null, $('chkShowDue').checked); });
+  $('btnPractice').addEventListener('click', function () { start('practice', null, true); });
+  $('btnAgain').addEventListener('click', function () { start('rush', null, $('chkShowDue').checked); });
+  $('btnMenu').addEventListener('click', backToMenu);
+
+  $('btnMute').addEventListener('click', function () {
+    muted = !muted;
+    saveMute(muted);
+    audio.unlock();
+    renderHud();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'm' || k === 'M') { muted = !muted; saveMute(muted); renderHud(); return; }
+    if (!R || R.phase !== 'playing') {
+      if ((k === 'Enter' || k === ' ') && !$('menu').hidden) { e.preventDefault(); start('rush', null, $('chkShowDue').checked); }
+      return;
+    }
+    if (k >= '1' && k <= '7') { onAdd(C.DENOMS[parseInt(k, 10) - 1]); e.preventDefault(); }
+    else if (k === 'Backspace') { if (R.tray.length) onRemove(R.tray.length - 1); e.preventDefault(); }
+    else if (k === 'c' || k === 'C') onClear();
+    else if (k === 'h' || k === 'H') onHint();
+    else if (k === 'k' || k === 'K') onCheck();
+  });
+
+  /* ---------------- test / debug hook ---------------- */
+  window.REGISTER = {
+    Core: C,
+    start: function (opts) {
+      opts = opts || {};
+      start(opts.mode === 'practice' ? 'practice' : 'rush', opts.seed, opts.showDue !== false);
+      return C.snapshot(R);
+    },
+    pause: function () { running = false; },
+    resume: function () { running = true; lastTs = 0; },
+    tick: function (dt) {
+      running = false;
+      if (!R) return null;
+      C.tickRun(R, dt);
+      drainEvents();
+      renderAll();
+      return C.snapshot(R);
+    },
+    addCoin: function (d) { C.addCoin(R, d); drainEvents(); renderAll(); return C.snapshot(R); },
+    removeCoin: function (i) { C.removeCoin(R, i); drainEvents(); renderAll(); return C.snapshot(R); },
+    clear: function () { C.clearTray(R); drainEvents(); renderAll(); return C.snapshot(R); },
+    check: function () { var d = C.check(R); drainEvents(); renderAll(); return d; },
+    hint: function () { var r = C.hint(R); drainEvents(); renderAll(); return r; },
+    deal: function (partial) { var t = C.deal(R, partial); renderAll(); return t; },
+    end: function () { C.endRun(R, 'time'); drainEvents(); renderAll(); return C.snapshot(R); },
+    state: function () { return C.snapshot(R); },
+    dom: function () {
+      var t = R && R.tickets[0];
+      return {
+        clock: $('clock').textContent,
+        hearts: document.querySelectorAll('#hearts .heart:not(.off)').length,
+        tips: $('tips').textContent,
+        combo: $('combo').textContent,
+        trayTotal: $('trayTotal').textContent,
+        trayChips: document.querySelectorAll('#tray .tchip').length,
+        ticketName: t && document.querySelector('#ticket .who b') ? document.querySelector('#ticket .who b').textContent : '',
+        dueVal: t && byId('dueVal') ? byId('dueVal').textContent : '',
+        dueBox: !!document.querySelector('#ticket .due'),
+        itemRows: document.querySelectorAll('#ticket .items li').length,
+        queueName: document.querySelector('#queue .qname') ? document.querySelector('#queue .qname').textContent : '',
+        menuHidden: $('menu').hidden,
+        overHidden: $('over').hidden,
+        overTitle: $('ovTitle').textContent,
+        ovTips: $('ovTips').textContent,
+        ovServed: $('ovServed').textContent,
+        ovStars: document.querySelectorAll('#ovStars .s:not(.off)').length,
+        toast: $('toast').textContent,
+        toastClass: $('toast').className,
+        mute: muted,
+        trayHint: document.querySelector('#tray .trayhint') ? document.querySelector('#tray .trayhint').textContent : ''
+      };
+    },
+    audio: function () { return audio.state(); }
+  };
+
+  muted = loadMute();
+  buildDrawer();
+  renderMenuBest();
+  renderAll();
+})();
+</script>
+</body>
+</html>
