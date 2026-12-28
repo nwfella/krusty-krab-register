@@ -6,6 +6,9 @@ coins wins the **Perfect Till** — and double tips.
 
 Single file, zero dependencies, no build step, no network. Open `index.html` and it runs.
 
+**Live:** https://nwfella.github.io/krusty-krab-register/  
+**Repo:** https://github.com/nwfella/krusty-krab-register
+
 ## How to play
 
 1. Read the ticket: the order total, and what the customer paid with.
@@ -64,6 +67,6 @@ serves tills, loses hearts, hits Bubble Bass, reloads for persistence, checks la
 ## Notes
 
 Unofficial fan tribute for a SpongeBob SquarePants-themed maths game. Not affiliated with
-Nickelodeon. Not deployed yet — local build for testing.
+Nickelodeon.
 
 MIT licensed.
